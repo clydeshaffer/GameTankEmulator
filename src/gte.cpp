@@ -1627,6 +1627,11 @@ int main(int argC, char* argV[]) {
 
 	
 	soundcard = new AudioCoprocessor();
+
+	if(!EmulatorConfig::noSound) {
+		while(soundcard->singleton_acp_state->fade_in_samples != 0) {}
+	}
+
 	cpu_core = new mos6502(MemoryRead, MemoryWrite, CPUStopped, MemorySync);
 	cpu_core->Reset();
 	cartridge_state.write_mode = false;
@@ -1714,7 +1719,9 @@ int main(int argC, char* argV[]) {
 	if(savingThread.joinable()) {
 		savingThread.join();
 	}
-	while(soundcard->is_fading()){}
+	if(!EmulatorConfig::noSound) {
+		while(soundcard->is_fading()){}
+	}
 	soundcard->shutdown();
 #endif
 	return 0;

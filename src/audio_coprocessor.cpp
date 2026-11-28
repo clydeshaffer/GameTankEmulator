@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <fstream>
+#include <cmath>
 
 #include "audio_coprocessor.h"
 #include "emulator_config.h"
@@ -43,11 +44,11 @@ void AudioCoprocessor::register_write(uint16_t address, uint8_t value) {
 
 void AudioCoprocessor::fill_audio(void *udata, uint8_t *stream, int len) {
     ACPState *state = (ACPState*) udata;
-    uint16_t *stream16 = (uint16_t*) stream;
+    int16_t *stream16 = (int16_t*) stream;
 
     // If emulation is paused, just fill buffer with zeroes without advancing the apu
     if (state->isEmulationPaused) {
-	for(int i = 0; i < len/sizeof(uint16_t); i++) {
+	for(int i = 0; i < len/sizeof(int16_t); i++) {
 	    if(stream16 != NULL) {
 		stream16[i] = 0;
 	    }
@@ -56,7 +57,7 @@ void AudioCoprocessor::fill_audio(void *udata, uint8_t *stream, int len) {
 	return;
     }
 
-    for(int i = 0; i < len/sizeof(uint16_t); i++) {
+    for(int i = 0; i < len/sizeof(int16_t); i++) {
         if(stream16 != NULL) {
             stream16[i] = state->dacReg;
             stream16[i] -= 128;
@@ -64,9 +65,9 @@ void AudioCoprocessor::fill_audio(void *udata, uint8_t *stream, int len) {
             float gain = 1.0f;
             if ((state->fade_in_samples > 0) && (state->fade_in_total > 0)) {
                 gain = 1.0f - (static_cast<float>(state->fade_in_samples) / static_cast<float>(state->fade_in_total));
-                if(gain < 0.5f) gain = 0;
+                if(gain < 0.5f) gain = 0.0f;
                 else {
-                    gain = (gain - 0.5f) * 2;
+                    gain = (gain - 0.5f) * 2.0f;
                 }
                 if(state->fading_out) {
                     gain = 1.0f - gain;
@@ -76,9 +77,12 @@ void AudioCoprocessor::fill_audio(void *udata, uint8_t *stream, int len) {
                     state->fading_out = false;
                     state->isMuted = true;
                 }
+                gain = (std::sin((((gain * M_PI) - (M_PI/2.0f)))) / 2.0f) + 0.5f;
             }
 
-            stream16[i] *= static_cast<uint16_t>(static_cast<float>(state->volume) * gain);
+            stream16[i] *= state->volume;
+
+            stream16[i] = static_cast<int16_t>(static_cast<float>(stream16[i] * gain));
 
             stream16[i] *= state->isMuted ? 0 : 1;
         }
@@ -169,7 +173,7 @@ void AudioCoprocessor::StartAudio() {
         printf("Opened audio device:\n\tFreq: %d\n\tFormat %s\n\tChannels: %d\n\tSamples: %d\n",
             obtained.freq, AudioFormatString(obtained.format), obtained.channels, obtained.samples);
         state.clksPerHostSample = 315000000 / (88 * obtained.freq);
-        state.fade_in_total = obtained.freq;
+        state.fade_in_total = obtained.freq / 4;
         state.fade_in_samples = state.fade_in_total;
         SDL_PauseAudioDevice(state.device, 0);
     }
