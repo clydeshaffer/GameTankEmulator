@@ -196,6 +196,7 @@ AudioCoprocessor::AudioCoprocessor() {
     state.isMuted = false;
     state.isEmulationPaused = true;
     state.clkMult = 4;
+    state.dacReg = 128;
 
 	for(int i = 0; i < AUDIO_RAM_SIZE; i ++) {
 		state.ram[i] = rand() % 256;
