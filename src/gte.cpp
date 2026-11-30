@@ -1720,7 +1720,9 @@ int main(int argC, char* argV[]) {
 		savingThread.join();
 	}
 	if(!EmulatorConfig::noSound) {
-		while(soundcard->is_fading()){}
+		if(soundcard->is_fading()){
+			SDL_Delay(500);
+		}
 	}
 	soundcard->shutdown();
 #endif

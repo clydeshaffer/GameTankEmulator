@@ -48,13 +48,19 @@ void AudioCoprocessor::fill_audio(void *udata, uint8_t *stream, int len) {
 
     // If emulation is paused, just fill buffer with zeroes without advancing the apu
     if (state->isEmulationPaused) {
-	for(int i = 0; i < len/sizeof(int16_t); i++) {
-	    if(stream16 != NULL) {
-		stream16[i] = 0;
-	    }
-	}
+        for(int i = 0; i < len/sizeof(int16_t); i++) {
+            if(stream16 != NULL) {
+            stream16[i] = 0;
+            }
 
-	return;
+            state->fade_in_samples--;
+            if((state->fade_in_samples == 0) && (state->fading_out)) {
+                state->fading_out = false;
+                state->isMuted = true;
+            }
+        }
+
+        return;
     }
 
     for(int i = 0; i < len/sizeof(int16_t); i++) {
@@ -197,6 +203,9 @@ AudioCoprocessor::AudioCoprocessor() {
     state.isEmulationPaused = true;
     state.clkMult = 4;
     state.dacReg = 128;
+    state.fading_out = false;
+    state.fade_in_samples = 0;
+	state.fade_in_total = 1000; //just in case it goes uninitialized
 
 	for(int i = 0; i < AUDIO_RAM_SIZE; i ++) {
 		state.ram[i] = rand() % 256;
