@@ -828,20 +828,11 @@ extern "C" {
 #ifndef WASM_BUILD
 template <typename T>
 void closeToolByType() {
-    toolWindows.erase(
-        std::remove_if(
-            toolWindows.begin(),
-            toolWindows.end(),
-            [](BaseWindow* window) {
-                if(dynamic_cast<T*>(window) != nullptr) {
-					delete window;
-					return true;
-				}
-				return false;
-            }
-        ),
-        toolWindows.end()
-    );
+	for (auto& tw : toolWindows) {
+		if(dynamic_cast<T*>(tw) != nullptr) {
+			tw->SetClosed();
+		}
+	}
 }
 
 template <typename T>

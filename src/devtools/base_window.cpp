@@ -4,6 +4,10 @@ bool BaseWindow::IsOpen() {
     return open;
 }
 
+void BaseWindow::SetClosed() {
+    open = false;
+}
+
 BaseWindow::BaseWindow(int width, int height) {
     open = true;
     window = SDL_CreateWindow("",

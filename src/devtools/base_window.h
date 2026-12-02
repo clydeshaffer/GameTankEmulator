@@ -12,4 +12,5 @@ public:
     bool IsOpen();
     virtual void Draw() = 0;
     virtual void HandleEvent(SDL_Event& e) = 0;
+    void SetClosed();
 };
