@@ -1399,14 +1399,23 @@ else {
 				toolWindow->HandleEvent(e);
 			}
 
+#ifndef WRAPPER_MODE
+			if(ImGui::GetCurrentContext() != NULL) {
+				if((ImGui::GetIO().WantCaptureKeyboard || ImGui::GetIO().WantTextInput) && ((e.type == SDL_KEYDOWN) || (e.type == SDL_KEYUP))) {
+					continue;
+				}
+			}
+#endif //WRAPPER_MODE
+
 			ImGui::SetCurrentContext(main_imgui_ctx);
 			ImPlot::SetCurrentContext(main_implot_ctx);
 
 #ifndef WRAPPER_MODE
-			if(ImGui::GetIO().WantCaptureKeyboard && ((e.type == SDL_KEYDOWN) || (e.type == SDL_KEYUP))) {
+			if((ImGui::GetIO().WantCaptureKeyboard || ImGui::GetIO().WantTextInput) && ((e.type == SDL_KEYDOWN) || (e.type == SDL_KEYUP))) {
 				continue;
 			}
 #endif //WRAPPER_MODE
+
 #endif //WASM_BUILD
             //User requests quit
             if( e.type == SDL_QUIT )
